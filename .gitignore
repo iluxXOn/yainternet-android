@@ -67,3 +67,6 @@ V2rayNG/app/google-services.json
 # Ignore OS-specific files
 Thumbs.db
 .DS_Store
+
+# Native tunnel libraries built locally by compile-hevtun.sh (copied into V2rayNG/app/libs)
+/libs/
