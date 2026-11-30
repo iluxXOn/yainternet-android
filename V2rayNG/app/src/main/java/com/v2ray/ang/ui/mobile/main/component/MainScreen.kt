@@ -9,15 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -25,16 +21,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.vm.MainViewModel
-import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
 import com.v2ray.ang.ui.mobile.compose.QRCodeDialog
 import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
 import com.v2ray.ang.ui.mobile.main.MainAction
@@ -51,15 +45,13 @@ fun MainScreen(
     val groups = uiState.groups
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
     val isRunning = uiState.isRunning
-    val displayText = mainViewModel.formatStatus(uiState.status)
     val selectedGuid = uiState.selectedGuid
     val doubleColumnDisplay = uiState.doubleColumnDisplay
     val confirmRemove = uiState.confirmRemove
     val shareQRCodeBitmap = uiState.shareQRCodeBitmap
 
-    val isDarkTheme = LocalDarkTheme.current
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    var selectedTab by rememberSaveable { mutableStateOf(MainTab.Home) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
     val searchQuery = uiState.searchQuery
     var showDelAllConfirm by remember { mutableStateOf(false) }
@@ -94,8 +86,6 @@ fun MainScreen(
     }
 
     val latestGroups by rememberUpdatedState(groups)
-    // Height of the floating connection bar, so the server lists can scroll clear of it.
-    var bottomBarHeightPx by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }
@@ -147,21 +137,12 @@ fun MainScreen(
         )
     }
 
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        drawerContent = {
-            MainDrawerContent(
-                drawerState = drawerState,
-                onNavigate = { route ->
-                    scope.launch { drawerState.close() }
-                    onNavigate(route)
-                }
-            )
-        }
-    ) {
-        Scaffold(
-            contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
-            topBar = {
+    Scaffold(
+        modifier = Modifier.brandBackground(),
+        containerColor = Color.Transparent,
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
+        topBar = {
+            if (selectedTab == MainTab.Servers) {
                 MainTopBar(
                     isLoading = isLoading,
                     showSearch = showSearch,
@@ -172,7 +153,6 @@ fun MainScreen(
                         showSearch = false
                     },
                     onSearchToggle = { show: Boolean -> showSearch = show },
-                    onMenuClick = { scope.launch { drawerState.open() } },
                     onAction = onAction,
                     onMoreMenuAction = { action ->
                         when (action) {
@@ -189,22 +169,61 @@ fun MainScreen(
                         }
                     }
                 )
-            },
-            floatingActionButton = {},
-        ) { innerPadding ->
-            val layoutDirection = LocalLayoutDirection.current
-            val bottomBarHeight = with(LocalDensity.current) { bottomBarHeightPx.toDp() }
+            }
+        },
+        bottomBar = {
+            MainNavigationBar(
+                selected = selectedTab,
+                onSelect = { tab ->
+                    if (tab != MainTab.Servers && showSearch) {
+                        onAction(MainAction.Search(""))
+                        showSearch = false
+                    }
+                    selectedTab = tab
+                }
+            )
+        },
+    ) { innerPadding ->
+        val layoutDirection = LocalLayoutDirection.current
+        val contentModifier = Modifier
+            .fillMaxSize()
+            .padding(innerPadding)
 
-            Box(Modifier.fillMaxSize()) {
-            if (groups.isNotEmpty()) {
+        when (selectedTab) {
+            MainTab.Home -> MainHomeTab(
+                isRunning = isRunning,
+                status = uiState.status,
+                formatStatus = mainViewModel::formatStatus,
+                selectedGuid = selectedGuid,
+                groups = groups,
+                onAction = onAction,
+                onOpenServers = { selectedTab = MainTab.Servers },
+                modifier = contentModifier
+            )
+
+            MainTab.Routes -> MainMenuTab(
+                titleRes = R.string.ya_tab_routes,
+                items = routeTabItems,
+                onNavigate = onNavigate,
+                modifier = contentModifier
+            )
+
+            MainTab.Settings -> MainMenuTab(
+                titleRes = R.string.ya_tab_settings,
+                items = settingsTabItems,
+                onNavigate = onNavigate,
+                modifier = contentModifier
+            )
+
+            MainTab.Servers -> if (groups.isNotEmpty()) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        // No bottom padding: the lists run behind the floating connection bar.
                         .padding(
                             start = innerPadding.calculateStartPadding(layoutDirection),
                             top = innerPadding.calculateTopPadding(),
-                            end = innerPadding.calculateEndPadding(layoutDirection)
+                            end = innerPadding.calculateEndPadding(layoutDirection),
+                            bottom = innerPadding.calculateBottomPadding()
                         )
                 ) {
                     if (groups.size > 1) {
@@ -248,25 +267,12 @@ fun MainScreen(
                                 shareTarget = Triple(guid, profile, true)
                             },
                             onRemoveServer = removeServer,
-                            contentPadding = PaddingValues(
-                                start = 0.dp,
-                                top = 0.dp,
-                                end = 0.dp,
-                                bottom = bottomBarHeight + 8.dp
-                            )
+                            contentPadding = PaddingValues(bottom = 8.dp)
                         )
                     }
                 }
-            }
-                MainBottomBar(
-                    displayText = displayText,
-                    isRunning = isRunning,
-                    isDarkTheme = isDarkTheme,
-                    onAction = onAction,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .onSizeChanged { bottomBarHeightPx = it.height }
-                )
+            } else {
+                Box(contentModifier)
             }
         }
     }

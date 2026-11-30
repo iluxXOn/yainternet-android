@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">v2rayNG</string>
+    <string name="app_name" translatable="false">Я Интернет</string>
     <string name="app_widget_name">v2rayNG</string>
     <string name="app_tile_name">v2rayNG</string>
     <string name="app_tile_first_use">Добавьте профиль в приложении перед использованием этой функции.</string>
@@ -597,4 +597,21 @@
     <string name="action_more">Ещё</string>
     <string name="action_clear">Очистить</string>
     <string name="connection_connected_tv">Соединено</string>
+    <!-- «Я Интернет» главная и навигация -->
+    <string name="ya_tab_home">Главная</string>
+    <string name="ya_tab_servers">Серверы</string>
+    <string name="ya_tab_routes">Маршруты</string>
+    <string name="ya_tab_settings">Настройки</string>
+    <string name="ya_status_connected">Подключено</string>
+    <string name="ya_status_connecting">Подключение…</string>
+    <string name="ya_status_disconnected">Не подключено</string>
+    <string name="ya_hint_tap_to_connect">Нажмите, чтобы подключиться</string>
+    <string name="ya_power_connect">Подключить</string>
+    <string name="ya_power_disconnect">Отключить</string>
+    <string name="ya_check_connection">Проверить соединение</string>
+    <string name="ya_current_server">Текущий сервер</string>
+    <string name="ya_change_server">Сменить</string>
+    <string name="ya_no_server">Сервер не выбран</string>
+    <string name="ya_add_subscription">Добавить подписку</string>
+    <string name="ya_ping_ms">%d мс</string>
 </resources>

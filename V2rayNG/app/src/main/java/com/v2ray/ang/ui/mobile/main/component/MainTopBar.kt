@@ -36,7 +36,6 @@ fun MainTopBar(
     onSearchQueryChange: (String) -> Unit,
     onSearchClose: () -> Unit,
     onSearchToggle: (Boolean) -> Unit,
-    onMenuClick: () -> Unit,
     onAction: (MainAction) -> Unit,
     onMoreMenuAction: (MainMoreMenuAction) -> Unit
 ) {
@@ -49,7 +48,7 @@ fun MainTopBar(
     val maxMenuHeight = LocalConfiguration.current.screenHeightDp.dp - statusBarHeight - navBarHeight - 20.dp
 
     AppTopBar(
-        title = stringResource(R.string.title_server),
+        title = stringResource(R.string.ya_tab_servers),
         onBackClick = {},
         isLoading = isLoading,
         isSearchActive = showSearch,
@@ -58,13 +57,10 @@ fun MainTopBar(
         onSearchClose = onSearchClose,
         searchPlaceholder = stringResource(R.string.menu_item_search),
         navigationIcon = {
+            // No drawer: the other screens moved to the bottom tabs, so only search needs a back arrow.
             if (showSearch) {
                 IconButton(onClick = onSearchClose) {
                     Icon(painterResource(R.drawable.ic_arrow_back_24dp), contentDescription = stringResource(R.string.acc_back))
-                }
-            } else {
-                IconButton(onClick = onMenuClick) {
-                    Icon(painterResource(R.drawable.ic_menu_24dp), contentDescription = stringResource(R.string.acc_open_menu))
                 }
             }
         },
