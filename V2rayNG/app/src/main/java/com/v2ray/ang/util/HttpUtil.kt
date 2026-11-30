@@ -182,6 +182,12 @@ object HttpUtil {
             if (sameOrigin) {
                 applyEmbeddedBasicAuthHeader(currentUrl, requestBuilder)
 
+                for ((key, value) in request.deviceHeaders) {
+                    try {
+                        requestBuilder.header(key, value)
+                    } catch (_: IllegalArgumentException) {
+                    }
+                }
                 for ((key, value) in headersMap) {
                     LogUtil.d(AppConfig.TAG, "Adding custom header: $key")
                     try {
